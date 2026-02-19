@@ -28,7 +28,7 @@ struct AuthenticationClientFactory: AuthenticationClientFactoryProtocol {
                     appSettings: AppSettings,
                     appHooks: AppHooks) async throws -> ClientProtocol {
         try await ClientBuilder
-            .baseBuilder(httpProxy: appSettings.websiteURL.globalProxy,
+            .baseBuilder(httpProxy: appSettings.matrixProxy ?? appSettings.websiteURL.globalProxy,
                          slidingSync: .discover,
                          sessionDelegate: clientSessionDelegate,
                          appHooks: appHooks,

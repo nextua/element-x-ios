@@ -32,7 +32,8 @@ class ServerSelectionScreenViewModel: ServerSelectionScreenViewModelType, Server
         self.appSettings = appSettings
         self.userIndicatorController = userIndicatorController
         
-        let bindings = ServerSelectionScreenBindings(homeserverAddress: authenticationService.homeserver.value.address)
+        let bindings = ServerSelectionScreenBindings(homeserverAddress: authenticationService.homeserver.value.address,
+                                                     matrixProxyAddress: appSettings.matrixHTTPProxy)
         super.init(initialViewState: ServerSelectionScreenViewState(bindings: bindings))
     }
     
@@ -44,6 +45,8 @@ class ServerSelectionScreenViewModel: ServerSelectionScreenViewModelType, Server
             actionsSubject.send(.dismiss)
         case .clearFooterError:
             clearFooterError()
+        case .clearProxyFooterError:
+            clearProxyFooterError()
         }
     }
     
@@ -51,6 +54,16 @@ class ServerSelectionScreenViewModel: ServerSelectionScreenViewModelType, Server
     
     /// Updates the login flow using the supplied homeserver address, or shows an error when this isn't possible.
     private func configureHomeserver() {
+        switch AppSettings.validateMatrixProxyAddress(state.bindings.matrixProxyAddress) {
+        case .disabled:
+            appSettings.matrixHTTPProxy = ""
+        case .valid(let proxyAddress):
+            appSettings.matrixHTTPProxy = proxyAddress
+        case .invalid:
+            showProxyFooterMessage("Invalid proxy format. Use host:port or http://host:port.")
+            return
+        }
+
         let homeserverAddress = state.bindings.homeserverAddress
         startLoading()
         
@@ -124,5 +137,18 @@ class ServerSelectionScreenViewModel: ServerSelectionScreenViewModelType, Server
     private func clearFooterError() {
         guard state.footerErrorMessage != nil else { return }
         withElementAnimation { state.footerErrorMessage = nil }
+    }
+
+    /// Set a new error message to be shown in the proxy text field footer.
+    private func showProxyFooterMessage(_ message: String) {
+        withElementAnimation {
+            state.proxyFooterErrorMessage = message
+        }
+    }
+
+    /// Clear any errors shown in the proxy text field footer.
+    private func clearProxyFooterError() {
+        guard state.proxyFooterErrorMessage != nil else { return }
+        withElementAnimation { state.proxyFooterErrorMessage = nil }
     }
 }

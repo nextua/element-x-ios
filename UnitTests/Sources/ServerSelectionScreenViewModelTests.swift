@@ -145,10 +145,55 @@ struct ServerSelectionScreenViewModelTests {
         #expect(String(context.viewState.footerMessage) == L10n.screenChangeServerFormNotice,
                 "The standard footer message should be shown again.")
     }
+
+    @Test
+    mutating func invalidProxyAddress() async throws {
+        // Given a view model for login.
+        setup(authenticationFlow: .login)
+        #expect(!context.viewState.isShowingProxyFooterError)
+        #expect(clientFactory.makeClientHomeserverAddressSessionDirectoriesPassphraseClientSessionDelegateAppSettingsAppHooksCallsCount == 0)
+
+        // When attempting to continue with an invalid proxy.
+        context.homeserverAddress = "matrix.org"
+        context.matrixProxyAddress = "proxy.example.com:8080/path"
+        var deferred = deferFulfillment(context.observe(\.viewState.isShowingProxyFooterError)) { $0 }
+        context.send(viewAction: .confirm)
+        try await deferred.fulfill()
+
+        // Then a proxy validation error should be shown and no homeserver request should be made.
+        #expect(context.viewState.isShowingProxyFooterError)
+        #expect(clientFactory.makeClientHomeserverAddressSessionDirectoriesPassphraseClientSessionDelegateAppSettingsAppHooksCallsCount == 0)
+
+        // And when clearing the proxy error.
+        deferred = deferFulfillment(context.observe(\.viewState.isShowingProxyFooterError)) { !$0 }
+        context.matrixProxyAddress = ""
+        context.send(viewAction: .clearProxyFooterError)
+        try await deferred.fulfill()
+    }
+
+    @Test
+    mutating func validProxyAddressIsStored() async throws {
+        // Given a view model for login.
+        setup(authenticationFlow: .login)
+
+        // When selecting matrix.org with a valid proxy.
+        context.homeserverAddress = "matrix.org"
+        context.matrixProxyAddress = "proxy.example.com:8080"
+        let deferred = deferFulfillment(viewModel.actions) { $0 == .updated }
+        context.send(viewAction: .confirm)
+        try await deferred.fulfill()
+
+        // Then the proxy should be saved and selection should succeed.
+        #expect(ServiceLocator.shared.settings.matrixHTTPProxy == "proxy.example.com:8080")
+        #expect(clientFactory.makeClientHomeserverAddressSessionDirectoriesPassphraseClientSessionDelegateAppSettingsAppHooksCallsCount == 1)
+    }
     
     // MARK: - Helpers
     
     private mutating func setup(authenticationFlow: AuthenticationFlow) {
+        AppSettings.resetAllSettings()
+        ServiceLocator.shared.settings.matrixHTTPProxy = ""
+
         clientFactory = AuthenticationClientFactoryMock(configuration: .init())
         service = AuthenticationService(userSessionStore: UserSessionStoreMock(configuration: .init()),
                                         encryptionKeyProvider: EncryptionKeyProvider(),

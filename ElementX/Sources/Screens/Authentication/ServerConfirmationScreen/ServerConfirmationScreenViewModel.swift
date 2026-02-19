@@ -40,7 +40,8 @@ class ServerConfirmationScreenViewModel: ServerConfirmationScreenViewModelType, 
         
         super.init(initialViewState: ServerConfirmationScreenViewState(mode: mode,
                                                                        authenticationFlow: authenticationFlow,
-                                                                       bindings: .init(pickerSelection: pickerSelection)))
+                                                                       bindings: .init(pickerSelection: pickerSelection,
+                                                                                       matrixProxyAddress: appSettings.matrixHTTPProxy)))
         
         if case .confirmation = mode {
             authenticationService.homeserver
@@ -57,6 +58,16 @@ class ServerConfirmationScreenViewModel: ServerConfirmationScreenViewModelType, 
             guard state.window != window else { return }
             Task { state.window = window }
         case .confirm:
+            switch AppSettings.validateMatrixProxyAddress(state.bindings.matrixProxyAddress) {
+            case .disabled:
+                appSettings.matrixHTTPProxy = ""
+            case .valid(let proxyAddress):
+                appSettings.matrixHTTPProxy = proxyAddress
+            case .invalid:
+                displayError(.invalidProxy)
+                return
+            }
+
             switch state.mode {
             case .confirmation:
                 startLoading()
@@ -198,6 +209,10 @@ class ServerConfirmationScreenViewModel: ServerConfirmationScreenViewModelType, 
                                                      UIApplication.shared.open(self.appSettings.elementProAppStoreURL)
                                                  },
                                                  secondaryButton: .init(title: L10n.actionCancel, role: .cancel, action: nil))
+        case .invalidProxy:
+            state.bindings.alertInfo = AlertInfo(id: .invalidProxy,
+                                                 title: L10n.errorUnknown,
+                                                 message: "Invalid proxy format. Use host:port or http://host:port.")
         case .unknownError:
             state.bindings.alertInfo = AlertInfo(id: .unknownError)
         }

@@ -71,6 +71,8 @@ struct ServerConfirmationScreenViewState: BindableState {
 struct ServerConfirmationScreenBindings {
     /// The chosen server when in `.picker` mode, otherwise `nil`.
     var pickerSelection: String?
+    /// The proxy address used for Matrix requests.
+    var matrixProxyAddress = ""
     /// Information describing the currently displayed alert.
     var alertInfo: AlertInfo<ServerConfirmationScreenAlert>?
 }
@@ -97,6 +99,8 @@ enum ServerConfirmationScreenAlert: Hashable {
     case registration
     /// An alert that informs the user that Element Pro should be used for a particular server.
     case elementProRequired(serverName: String)
+    /// An alert that informs the user that the proxy format is invalid.
+    case invalidProxy
     /// An unknown error has occurred.
     case unknownError
 }

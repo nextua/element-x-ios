@@ -16,6 +16,7 @@ struct MapLibreStaticMapView<PinAnnotation: View>: View {
     private let mapTilerAttributionPlacement: MapTilerAttributionPlacement
     private let mapSize: CGSize
     private let pinAnnotationView: PinAnnotation
+    private let appSettings: CommonSettingsProtocol
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var fetchAttempt = 0
@@ -25,22 +26,29 @@ struct MapLibreStaticMapView<PinAnnotation: View>: View {
          attributionPlacement: MapTilerAttributionPlacement,
          mapURLBuilder: MapTilerURLBuilderProtocol,
          mapSize: CGSize,
+         appSettings: CommonSettingsProtocol = AppSettings(),
          @ViewBuilder pinAnnotationView: () -> PinAnnotation) {
         self.coordinates = coordinates
         self.zoomLevel = zoomLevel
         self.mapURLBuilder = mapURLBuilder
         mapTilerAttributionPlacement = attributionPlacement
         self.mapSize = mapSize
+        self.appSettings = appSettings
         self.pinAnnotationView = pinAnnotationView()
     }
     
     var body: some View {
         GeometryReader { geometry in
-            if let url = mapURLBuilder.staticMapTileImageURL(for: colorScheme.mapStyle,
-                                                             coordinates: coordinates,
-                                                             zoomLevel: zoomLevel,
-                                                             size: mapSize, // temporary using a fixed size since the refresh doesn't work properly on the UITableView based timeline
-                                                             attribution: mapTilerAttributionPlacement) {
+            if appSettings.matrixProxy != nil {
+                ZStack {
+                    placeholderImage
+                    pinAnnotationView
+                }
+            } else if let url = mapURLBuilder.staticMapTileImageURL(for: colorScheme.mapStyle,
+                                                                     coordinates: coordinates,
+                                                                     zoomLevel: zoomLevel,
+                                                                     size: mapSize, // temporary using a fixed size since the refresh doesn't work properly on the UITableView based timeline
+                                                                     attribution: mapTilerAttributionPlacement) {
                 AsyncImage(url: url) { phase in
                     switch phase {
                     case .empty:

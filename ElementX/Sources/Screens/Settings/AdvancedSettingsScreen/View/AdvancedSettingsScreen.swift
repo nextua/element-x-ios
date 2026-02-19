@@ -34,6 +34,19 @@ struct AdvancedSettingsScreen: View {
                         context.send(viewAction: .optimizeMediaUploadsChanged)
                     }
             }
+
+            Section {
+                TextField("proxy.example.com:8080", text: $context.matrixHTTPProxy)
+                    .keyboardType(.URL)
+                    .autocapitalization(.none)
+                    .disableAutocorrection(true)
+            } header: {
+                Text("Matrix proxy")
+                    .compoundListSectionHeader()
+            } footer: {
+                Text("Optional. Leave empty to disable. Requires app restart.")
+                    .compoundListSectionFooter()
+            }
             
             moderationAndSafetySection
             timelineMediaSection

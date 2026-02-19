@@ -9,13 +9,26 @@
 import LinkPresentation
 
 class LinkMetadataProvider: LinkMetadataProviderProtocol {
+    private enum LinkMetadataProviderError: Error {
+        case disabledByMatrixProxy
+    }
+
+    private let appSettings: CommonSettingsProtocol
     private(set) var metadataItems = [URL: LinkMetadataProviderItem]()
-    
+
+    init(appSettings: CommonSettingsProtocol = AppSettings()) {
+        self.appSettings = appSettings
+    }
+
     func fetchMetadataFor(url: URL) async -> Result<LinkMetadataProviderItem, Error> {
+        guard appSettings.matrixProxy == nil else {
+            return .failure(LinkMetadataProviderError.disabledByMatrixProxy)
+        }
+
         if let item = metadataItems[url] {
             return .success(item)
         }
-        
+
         do {
             let metadata = try await LPMetadataProvider().startFetchingMetadata(for: url)
             let item = LinkMetadataProviderItem(url: url, metadata: metadata)

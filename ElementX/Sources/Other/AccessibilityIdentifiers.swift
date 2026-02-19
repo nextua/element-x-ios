@@ -94,6 +94,7 @@ enum A11yIdentifiers {
     
     struct ChangeServer {
         let server = "change_server-server"
+        let proxy = "change_server-proxy"
         let `continue` = "change_server-continue"
         let dismiss = "change_server-dismiss"
     }
@@ -229,6 +230,7 @@ enum A11yIdentifiers {
         let `continue` = "server_confirmation-continue"
         let changeServer = "server_confirmation-change_server"
         let serverPicker = "server_confirmation-server_picker"
+        let proxy = "server_confirmation-proxy"
     }
     
     struct SessionVerificationScreen {

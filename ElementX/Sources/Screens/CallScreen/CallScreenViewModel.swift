@@ -162,6 +162,16 @@ class CallScreenViewModel: CallScreenViewModelType, CallScreenViewModelProtocol 
     }
     
     private func setupCall() {
+        guard appSettings.matrixProxy == nil else {
+            state.bindings.alertInfo = .init(id: UUID(),
+                                             title: L10n.commonError,
+                                             message: "Calls are disabled while Matrix proxy is enabled.",
+                                             primaryButton: .init(title: L10n.actionOk) { [weak self] in
+                                                 self?.actionsSubject.send(.dismiss)
+                                             })
+            return
+        }
+
         switch configuration.kind {
         case .genericCallLink(let url):
             state.url = url

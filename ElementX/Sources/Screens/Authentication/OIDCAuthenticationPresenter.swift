@@ -15,22 +15,31 @@ class OIDCAuthenticationPresenter: NSObject {
     private let oidcRedirectURL: URL
     private let presentationAnchor: UIWindow
     private let userIndicatorController: UserIndicatorControllerProtocol
+    private let appSettings: AppSettings
     
     private var activeSession: ASWebAuthenticationSession?
     
     init(authenticationService: AuthenticationServiceProtocol,
          oidcRedirectURL: URL,
          presentationAnchor: UIWindow,
-         userIndicatorController: UserIndicatorControllerProtocol) {
+         userIndicatorController: UserIndicatorControllerProtocol,
+         appSettings: AppSettings = AppSettings()) {
         self.authenticationService = authenticationService
         self.oidcRedirectURL = oidcRedirectURL
         self.presentationAnchor = presentationAnchor
         self.userIndicatorController = userIndicatorController
+        self.appSettings = appSettings
         super.init()
     }
     
     /// Presents a web authentication session for the supplied data.
     func authenticate(using oidcData: OIDCAuthorizationDataProxy) async -> Result<UserSessionProtocol, AuthenticationServiceError> {
+        guard appSettings.matrixProxy == nil else {
+            showProxyBlockedIndicator()
+            await authenticationService.abortOIDCLogin(data: oidcData)
+            return .failure(.oidcError(.unknown))
+        }
+
         let (url, error) = await withCheckedContinuation { continuation in
             let session = ASWebAuthenticationSession(url: oidcData.url, callback: .oidcRedirectURL(oidcRedirectURL)) { url, error in
                 continuation.resume(returning: (url, error))
@@ -109,6 +118,13 @@ class OIDCAuthenticationPresenter: NSObject {
         userIndicatorController.submitIndicator(UserIndicator(id: failureIndicatorID,
                                                               type: .toast,
                                                               title: L10n.errorUnknown,
+                                                              iconName: "xmark"))
+    }
+
+    private func showProxyBlockedIndicator() {
+        userIndicatorController.submitIndicator(UserIndicator(id: failureIndicatorID,
+                                                              type: .toast,
+                                                              title: "OIDC login is disabled while Matrix proxy is enabled.",
                                                               iconName: "xmark"))
     }
 }

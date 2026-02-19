@@ -74,11 +74,21 @@ struct ServerConfirmationScreen: View {
     
     @ViewBuilder
     var mainContent: some View {
-        if case .picker(let accountProviders) = context.viewState.mode {
-            FakeInlinePicker(items: accountProviders,
-                             icon: \.host,
-                             selection: $context.pickerSelection)
-                .accessibilityIdentifier(A11yIdentifiers.serverConfirmationScreen.serverPicker)
+        VStack(alignment: .leading, spacing: 16) {
+            if case .picker(let accountProviders) = context.viewState.mode {
+                FakeInlinePicker(items: accountProviders,
+                                 icon: \.host,
+                                 selection: $context.pickerSelection)
+                    .accessibilityIdentifier(A11yIdentifiers.serverConfirmationScreen.serverPicker)
+            }
+
+            TextField("proxy.example.com:8080", text: $context.matrixProxyAddress)
+                .textFieldStyle(.element(labelText: Text("Matrix proxy"),
+                                         footerText: Text("Optional. Leave empty to disable."),
+                                         accessibilityIdentifier: A11yIdentifiers.serverConfirmationScreen.proxy))
+                .keyboardType(.URL)
+                .autocapitalization(.none)
+                .disableAutocorrection(true)
         }
     }
     

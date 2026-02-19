@@ -63,6 +63,18 @@ struct ServerSelectionScreen: View {
                 .onChange(of: context.homeserverAddress) { context.send(viewAction: .clearFooterError) }
                 .submitLabel(.done)
                 .onSubmit(submit)
+
+            TextField("proxy.example.com:8080", text: $context.matrixProxyAddress)
+                .textFieldStyle(.element(labelText: Text("Matrix proxy"),
+                                         footerText: Text(context.viewState.proxyFooterMessage),
+                                         state: context.viewState.isShowingProxyFooterError ? .error : .default,
+                                         accessibilityIdentifier: A11yIdentifiers.changeServerScreen.proxy))
+                .keyboardType(.URL)
+                .autocapitalization(.none)
+                .disableAutocorrection(true)
+                .onChange(of: context.matrixProxyAddress) { context.send(viewAction: .clearProxyFooterError) }
+                .submitLabel(.done)
+                .onSubmit(submit)
             
             Button(action: submit) {
                 Text(L10n.actionContinue)
@@ -119,6 +131,7 @@ struct ServerSelection_Previews: PreviewProvider, TestablePreview {
                                                        appSettings: ServiceLocator.shared.settings,
                                                        userIndicatorController: UserIndicatorControllerMock())
         viewModel.context.homeserverAddress = homeserverAddress
+        viewModel.context.matrixProxyAddress = ""
         if homeserverAddress == "thisisbad" {
             viewModel.context.send(viewAction: .confirm)
         }

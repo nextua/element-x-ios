@@ -68,7 +68,7 @@ final class NSEUserSession: NSEUserSessionProtocol {
         let homeserverURL = credentials.restorationToken.session.homeserverUrl
         let clientBuilder = ClientBuilder
             .baseBuilder(setupEncryption: false,
-                         httpProxy: URL(string: homeserverURL)?.globalProxy,
+                         httpProxy: appSettings.matrixProxy ?? URL(string: homeserverURL)?.globalProxy,
                          slidingSync: .restored,
                          sessionDelegate: clientSessionDelegate,
                          appHooks: appHooks,
@@ -111,7 +111,13 @@ final class NSEUserSession: NSEUserSessionProtocol {
                 return nil
             }
         } catch {
-            MXLog.error("Could not get notification's content creating an empty notification instead, error: \(error)")
+            MXLog.error("Could not get notification content with error: \(error)")
+
+            guard appSettings.matrixProxy == nil else {
+                MXLog.info("Matrix proxy is enabled and notification fetch failed, discarding notification.")
+                return nil
+            }
+
             return EmptyNotificationItemProxy(eventID: eventID, roomID: roomID, receiverID: userID)
         }
     }

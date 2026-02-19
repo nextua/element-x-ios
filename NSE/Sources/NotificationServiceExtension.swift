@@ -164,6 +164,15 @@ class NotificationServiceExtension: UNNotificationServiceExtension {
             await notificationHandler?.processEvent(eventID, roomID: roomID)
         } catch {
             MXLog.error("Failed creating user session with error: \(error)")
+
+            if settings.matrixProxy != nil {
+                MXLog.info("\(tag) Matrix proxy is enabled, discarding notification after session setup failure.")
+                let content = UNMutableNotificationContent()
+                content.badge = request.content.unreadCount as NSNumber?
+                return contentHandler(content)
+            }
+
+            return contentHandler(request.content)
         }
     }
     

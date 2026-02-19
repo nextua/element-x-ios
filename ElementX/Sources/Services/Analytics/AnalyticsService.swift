@@ -66,8 +66,13 @@ class AnalyticsService {
     
     /// Starts the analytics client if the user has opted in, otherwise does nothing.
     func startIfEnabled() {
+        guard appSettings.matrixProxy == nil else {
+            MXLog.info("Skipping analytics startup because Matrix proxy is enabled.")
+            return
+        }
+
         guard isEnabled, !client.isRunning, let configuration = appSettings.analyticsConfiguration else { return }
-        
+
         client.start(analyticsConfiguration: configuration)
 
         // Sanity check in case something went wrong.

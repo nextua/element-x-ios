@@ -27,10 +27,33 @@ protocol PostHogFactory {
 }
 
 class DefaultPostHogFactory: PostHogFactory {
+    private let appSettings: AppSettings
+
+    init(appSettings: AppSettings = AppSettings()) {
+        self.appSettings = appSettings
+    }
+
     func createPostHog(config: PostHogConfig) -> PHGPostHogProtocol {
+        guard appSettings.matrixProxy == nil else {
+            MXLog.info("Skipping PostHog setup because Matrix proxy is enabled.")
+            return DisabledPostHog()
+        }
+
         PostHogSDK.shared.setup(config)
         return PostHogSDK.shared
     }
 }
 
 extension PostHogSDK: PHGPostHogProtocol { }
+
+private final class DisabledPostHog: PHGPostHogProtocol {
+    func optIn() { }
+
+    func optOut() { }
+
+    func reset() { }
+
+    func capture(_ event: String, properties: [String: Any]?, userProperties: [String: Any]?) { }
+
+    func screen(_ screenTitle: String, properties: [String: Any]?) { }
+}

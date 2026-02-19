@@ -130,10 +130,15 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         
         notificationManager = NotificationManager(notificationCenter: UNUserNotificationCenter.current(),
                                                   appSettings: appSettings)
-        
+
+        let bugReportSessionConfiguration = URLSessionConfiguration.default
+        bugReportSessionConfiguration.applyProxyAddress(appSettings.matrixProxy)
+        let bugReportSession = URLSession(configuration: bugReportSessionConfiguration)
+
         bugReportService = BugReportService(rageshakeURLPublisher: appSettings.bugReportRageshakeURL.publisher,
                                             applicationID: appSettings.bugReportApplicationID,
                                             sdkGitSHA: sdkGitSha(),
+                                            session: bugReportSession,
                                             appHooks: appHooks)
         
         Self.setupSentry(bugReportService: bugReportService, appSettings: appSettings)
@@ -957,6 +962,10 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         #else
         options.enabled = appSettings.analyticsConsentState == .optedIn
         #endif
+
+        if appSettings.matrixProxy != nil {
+            options.enabled = false
+        }
 
         options.dsn = bugReportSentryURL.absoluteString
         

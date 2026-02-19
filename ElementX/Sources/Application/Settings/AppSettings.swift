@@ -26,6 +26,7 @@ protocol CommonSettingsProtocol: AnyObject {
     var enableKeyShareOnInvite: Bool { get }
     var threadsEnabled: Bool { get }
     var hideQuietNotificationAlerts: Bool { get }
+    var matrixProxy: String? { get }
 }
 
 enum AppBuildType {
@@ -87,6 +88,7 @@ final class AppSettings {
         // Doug's tweaks 🔧
         case hideUnreadMessagesBadge
         case hideQuietNotificationAlerts
+        case matrixHTTPProxy
     }
     
     private static var suiteName: String = InfoPlistReader.main.appGroupIdentifier
@@ -293,6 +295,19 @@ final class AppSettings {
     @UserPreference(key: UserDefaultsKeys.hideQuietNotificationAlerts, defaultValue: false, storageType: .userDefaults(store))
     var hideQuietNotificationAlerts
 
+    /// A custom proxy to route Matrix SDK traffic through. Leave empty to disable.
+    @UserPreference(key: UserDefaultsKeys.matrixHTTPProxy, defaultValue: "", storageType: .userDefaults(store))
+    var matrixHTTPProxy: String
+
+    var matrixProxy: String? {
+        switch Self.validateMatrixProxyAddress(matrixHTTPProxy) {
+        case .valid(let address):
+            return address
+        case .disabled, .invalid:
+            return nil
+        }
+    }
+
     /// Tag describing which set of device specific rules a pusher executes.
     @UserPreference(key: UserDefaultsKeys.pusherProfileTag, storageType: .userDefaults(store))
     var pusherProfileTag: String?
@@ -452,3 +467,44 @@ final class AppSettings {
 }
 
 extension AppSettings: CommonSettingsProtocol { }
+
+extension AppSettings {
+    enum MatrixProxyValidationResult: Equatable {
+        case disabled
+        case valid(String)
+        case invalid
+    }
+
+    /// Validates a proxy address accepted by the Matrix client builder.
+    /// Accepted forms:
+    /// - `proxy.example.com:8080`
+    /// - `http://proxy.example.com:8080`
+    /// - `https://proxy.example.com:8080`
+    static func validateMatrixProxyAddress(_ address: String) -> MatrixProxyValidationResult {
+        let trimmed = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return .disabled
+        }
+
+        if let components = URLComponents(string: trimmed), components.scheme != nil {
+            guard isValidProxyURLComponents(components) else {
+                return .invalid
+            }
+            return .valid(trimmed)
+        }
+
+        guard let components = URLComponents(string: "http://\(trimmed)"),
+              isValidProxyURLComponents(components) else {
+            return .invalid
+        }
+
+        return .valid(trimmed)
+    }
+
+    private static func isValidProxyURLComponents(_ components: URLComponents) -> Bool {
+        guard components.host != nil else { return false }
+        guard components.path.isEmpty || components.path == "/" else { return false }
+        guard components.query == nil, components.fragment == nil else { return false }
+        return true
+    }
+}

@@ -125,7 +125,7 @@ class UserSessionStore: UserSessionStoreProtocol {
         await appHooks.remoteSettingsHook.loadCache(forHomeserver: homeserverURL, applyingTo: appSettings)
         
         let builder = ClientBuilder
-            .baseBuilder(httpProxy: URL(string: homeserverURL)?.globalProxy,
+            .baseBuilder(httpProxy: appSettings.matrixProxy ?? URL(string: homeserverURL)?.globalProxy,
                          slidingSync: .restored,
                          sessionDelegate: keychainController,
                          appHooks: appHooks,
